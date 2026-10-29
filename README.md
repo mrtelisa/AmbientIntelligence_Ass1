@@ -1,61 +1,78 @@
 # Smart Mirror Ontology
-The Smart Mirror Ontology models the concepts, relationships and data involved in the functioning of an intelligent mirror system.
-It models users, sensors, products, medicine and environment information.
-It basic functioning includes: 
-- Turning lights on/off based on PIR presence detection
-- Recognizing user activities and used products/medicines via RFID and camera
-- Suggesting next steps (e.g., in the skin-care routines) based on detected activities or products
-- Avoiding redundant suggestions by updating boolean properties (e.g., `alreadyBrushed`).
-- Assessing skin condition through camera analysis and recommending suitable products.
-- Monitoring product/medicine expiration dates via RFID and notifying the user
-- The user can interact with the mirro using microphones
 
-This ontology supports applications in smart health, smart homes and assistive technology.
+OWL ontology, with SWRL rules, that models a smart bathroom mirror: its users, sensors, personal care products, medicines and environment. Built with **Protégé**.
 
-## TBox - Ontology Structure
+> First assignment of the Ambient Intelligence course (2nd year, 1st semester), MSc Robotics Engineering, University of Genoa.
+
+## Scenario
+
+The smart mirror:
+- turns the light on and off based on presence detection (PIR sensor);
+- recognizes the user's activities and the products or medicines in use, through RFID and a camera;
+- suggests the next step of the skincare routine, avoiding repeated suggestions (e.g. with `alreadyBrushed`);
+- assesses the skin condition with the camera and recommends suitable products;
+- reminds the user to take medicines, and warns when a product or medicine is about to expire;
+- lets the user interact by voice, through microphones.
+
+The ontology is meant for smart home, smart health and assistive technology applications.
+
+## TBox: ontology structure
+
 ### Classes
-The ontology presents 10 top-level classes, all directly under `owl:Thing`. Some examples of these classes are:
-- Activities
-- The bathroom
-- The medicines the user takes
-- The sensors the mirror exploits
-- The user
 
-#### Subclasses
-Some classes present subclasses; for example, the `Sensor` class has as subclasses:
-- The camera
-- The PIR sensor
-- The RFID reader
-- The microphones
+The main classes are `User`, `SmartMirror`, `Bathroom`, `Light`, `Sensor`, `Product`, `Medicine`, `Activity` and `SkinCondition`, with these subclasses:
 
-Also the Product class has some subclasses; particular highlight must be given to the subclass `Cream`, that has 3 subclasses itself which differ by the goal of the cream
+| Class | Subclasses |
+|---|---|
+| `Sensor` | `CameraSensor`, `PIRSensor`, `RFIDReader`, `Microphone` |
+| `Product` | `Cleanser`, `Serum`, `Sunscreen`, `Cream` (with creams classified by purpose: hydrating, moisturizing, night) |
+| `Activity` | `WashingFace`, `BrushingTeeth`, `ApplyingProduct`, `TakingMedicine`, `Standing` |
+| `SkinCondition` | `DrySkin`, `OilySkin`, `NormalSkin`, `Redness` |
 
-### Object Properties
-The ontology defines 15 object properties, used to represent relationship between individuals. Some examples are:
-- `detectsPresence`: PIR sensor -> User
-- `recognizedProduct`: RFID reader -> Product
-- `takesMedicine`: User -> Medicine
+Several classes are also defined through property restrictions, for example on what each sensor can detect or recognize.
 
-### Data Properties
-11 data properties are defined, which represent literal attributes. Some of them are:
-- `hasRoutineStepOrder`, that specifies the step number of a product during the skincare routine
-- `hasTime`, which specifies when a medicine must be taken
-- `hasDrynessLevel`, that indicates the dryness percentage of the user's skin based on the camera analysis
+### Object properties (15)
 
-## ABox - Individual and Assertions
+They link sensors, the mirror, the user and the products. Some examples:
 
-The ontology counts 18 individuals and several object and data property assertion.
-Individual represent for example the user, Alice, some products, such as some creams, two medicines and the sensors.
-Property assertions describe the concrete relationship among the indivisuals.
+| Property | Domain → Range |
+|---|---|
+| `detectsPresence` | PIR sensor → User |
+| `recognizesProduct` | RFID reader → Product |
+| `detectsSkinCondition` | Camera → Skin condition |
+| `takesMedicine` | User → Medicine |
+| `suggestsProduct`, `reminds` | Smart mirror → Product, Medicine |
+| `controlsLight` | Smart mirror → Light |
 
-## SWRL Rules
-The ontology is designed to include SWRL rules to support intelligent inferences. For example:
-- A notification when the exiration date of a medicine or of a product is near
-- A notification to hydratate the skin if the level of dryness is relevated too high
-- The turning on/off mechanism for light
+### Data properties (11)
 
-## Purpose
-The SmartMirror Ontology aims to:
-- enable automated reasoning on sensors and user data
-- model interactions between the user and the mirror
-- provide a foundation for ruke-based smart behaviours
+Literal attributes, for example:
+- `hasRoutineStepOrder`: position of a product in the skincare routine;
+- `hasTime`: when a medicine must be taken;
+- `hasDrynessLevel`: skin dryness percentage measured by the camera;
+- `hasExpirationDateProduct`, `hasExpirationDateMedicine`, `isExpiredProduct`, `isExpiredMedicine`: expiration monitoring;
+- `isLightOn`, `isInBathroom`, `alreadyBrushed`: state of the environment and of the routine.
+
+## ABox: individuals
+
+18 individuals describe an example scenario: the user Alice, the main bathroom with its mirror and light, the sensors (camera, PIR sensor, RFID reader), several skincare products, two medicines and a dry-skin condition, all connected by object and data property assertions.
+
+## SWRL rules
+
+| Rule | Behaviour |
+|---|---|
+| Turn on light | When the PIR sensor detects the user in the bathroom, the light is turned on |
+| Turn off light + reset `alreadyBrushed` | When the user has left the bathroom after brushing their teeth, the light is turned off and the routine state is reset |
+| Morning medical routine | If a medicine must be taken in the morning and the user has not brushed their teeth yet, the mirror reminds it |
+| Medicine taken after reminder | Once the mirror has reminded a medicine, the user is recorded as taking it |
+| Hydration for dry skin | If dry skin is detected, the mirror suggests a hydrating cream |
+| Expiration of medicine / product | The expiration date is compared with the current date (SWRL date built-ins), and the item is marked as expired |
+
+## Files
+
+- `SmartMirror.rdf`: the ontology (OWL, RDF/XML).
+- `Smart Mirror presentation.pptx`: presentation of the project.
+
+## Usage
+
+Open `SmartMirror.rdf` in [Protégé](https://protege.stanford.edu/) and start a reasoner that supports SWRL (e.g. Pellet) to see the inferred facts.
